@@ -1,5 +1,5 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { AfterViewInit, Component, HostListener, OnDestroy } from '@angular/core';
+import { AfterViewInit, Component, HostListener, NgZone, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 interface Role {
@@ -20,54 +20,103 @@ interface Company {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <header class="nav" [class.nav-scrolled]="scrolled">
-      <a class="brand" href="#top" aria-label="Back to top">
-        <span class="monogram">SP</span>
-        <span class="brand-name">Shivam Paliwal</span>
+    <a class="skip" href="#about">Skip to content</a>
+
+    <header class="nav" [class.nav-scrolled]="scrolled" [class.nav-open]="menuOpen">
+      <a class="brand" href="#top" aria-label="Back to top" (click)="menuOpen = false">
+        <span class="brand-prompt">~/</span><span class="brand-name">shivam</span><span class="cursor" aria-hidden="true"></span>
       </a>
-      <nav aria-label="Main navigation">
-        <a *ngFor="let n of nav" [href]="'#' + n.id">{{ n.label }}</a>
+      <nav id="main-nav" aria-label="Main navigation">
+        <a *ngFor="let n of nav; let i = index" [href]="'#' + n.id" (click)="menuOpen = false">
+          <span class="nav-idx">0{{ i + 1 }}.</span>{{ n.label }}
+        </a>
+        <div class="nav-mobile-extra">
+          <a class="btn btn-primary" href="Shivam_Paliwal.pdf" download="Shivam_Paliwal_Resume.pdf">Download résumé</a>
+        </div>
       </nav>
-      <a class="btn btn-ghost btn-sm" href="Shivam_Paliwal.pdf" download="Shivam_Paliwal_Resume.pdf">Résumé</a>
+      <div class="nav-right">
+        <a class="icon-link" [href]="githubUrl" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.github"/></svg>
+        </a>
+        <a *ngIf="linkedinUrl" class="icon-link" [href]="linkedinUrl" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.linkedin"/></svg>
+        </a>
+        <a class="btn btn-outline btn-sm hide-sm" href="Shivam_Paliwal.pdf" download="Shivam_Paliwal_Resume.pdf">resume.pdf</a>
+        <button class="burger" type="button" [attr.aria-expanded]="menuOpen" aria-controls="main-nav"
+                [attr.aria-label]="menuOpen ? 'Close menu' : 'Open menu'" (click)="menuOpen = !menuOpen">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </header>
 
     <main id="top">
       <!-- Hero -->
       <section class="hero">
-        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="grid-bg" aria-hidden="true"></div>
+        <div class="orb orb-a" aria-hidden="true"></div>
+        <div class="orb orb-b" aria-hidden="true"></div>
         <div class="wrap hero-grid">
           <div class="hero-copy reveal">
-            <p class="eyebrow"><span class="rule"></span>Solutions Engineer · Gurgaon, India</p>
-            <h1>Shivam<br><em>Paliwal</em></h1>
-            <p class="lede">I design and deliver enterprise solutions end-to-end, from Java and Spring Boot services and tuned
-              MySQL &amp; Oracle databases to the Angular interfaces people rely on every day.</p>
+            <p class="status-pill"><span class="pulse"></span>Available for new opportunities</p>
+            <p class="prompt-line"><span class="p-user">shivam&#64;gurgaon</span><span class="p-sep">:</span><span class="p-path">~</span>$ whoami</p>
+            <h1>Shivam <span class="grad">Paliwal</span></h1>
+            <p class="typed" aria-live="polite"><span class="typed-gt">&gt;</span> {{ typedText }}<span class="caret" aria-hidden="true"></span></p>
+            <p class="lede">I design and ship enterprise software end-to-end: <strong>Java &amp; Spring Boot</strong> services,
+              tuned <strong>MySQL &amp; Oracle</strong> databases and the <strong>Angular</strong> interfaces people use every day.</p>
             <div class="actions">
-              <a class="btn btn-gold" href="#projects">View my work</a>
-              <a class="btn btn-ghost" href="Shivam_Paliwal.pdf" download="Shivam_Paliwal_Resume.pdf">Download résumé</a>
+              <a class="btn btn-primary" href="#projects">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.code"/></svg>View my work</a>
+              <a class="btn btn-outline" href="Shivam_Paliwal.pdf" download="Shivam_Paliwal_Resume.pdf">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.download"/></svg>Download résumé</a>
+            </div>
+            <div class="socials">
+              <a [href]="githubUrl" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.github"/></svg>github.com/devnexus-sdp</a>
+              <a *ngIf="linkedinUrl" [href]="linkedinUrl" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.linkedin"/></svg>LinkedIn</a>
+              <a [href]="'mailto:' + email">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.mail"/></svg>Email</a>
             </div>
           </div>
 
-          <aside class="profile reveal" aria-label="Profile summary">
-            <div class="profile-head">
-              <span class="monogram monogram-lg">SP</span>
-              <div><p class="profile-name">Shivam Paliwal</p><p class="profile-role">Solutions Engineer</p></div>
+          <div class="editor reveal" aria-label="Profile summary as a Java class">
+            <div class="win-bar">
+              <span class="dots"><i></i><i></i><i></i></span>
+              <span class="win-tab active">ShivamPaliwal.java</span>
+              <span class="win-tab">application.yml</span>
             </div>
-            <dl>
-              <div><dt>Currently</dt><dd>Ascent Risk &amp; Resilience</dd></div>
-              <div><dt>Experience</dt><dd>3+ years in engineering</dd></div>
-              <div><dt>Focus</dt><dd>Java · Spring Boot · Angular</dd></div>
-              <div><dt>Open source</dt><dd>3 reusable libraries</dd></div>
-            </dl>
-            <p class="profile-status"><span class="dot"></span>Open to meaningful opportunities</p>
-          </aside>
+            <pre class="code"><code><span class="ln">1</span><span class="an">&#64;Service</span>
+<span class="ln">2</span><span class="kw">public class</span> <span class="ty">ShivamPaliwal</span>
+<span class="ln">3</span>    <span class="kw">implements</span> <span class="ty">SolutionsEngineer</span> &#123;
+<span class="ln">4</span>
+<span class="ln">5</span>  <span class="ty">String</span> role  = <span class="st">"Solutions Engineer"</span>;
+<span class="ln">6</span>  <span class="ty">String</span> based = <span class="st">"Gurgaon, India"</span>;
+<span class="ln">7</span>  <span class="ty">int</span>    years = <span class="nu">3</span>; <span class="cm">// and counting</span>
+<span class="ln">8</span>  <span class="ty">List</span>&lt;<span class="ty">String</span>&gt; stack = <span class="ty">List</span>.<span class="fn">of</span>(
+<span class="ln">9</span>      <span class="st">"Java"</span>, <span class="st">"Spring Boot"</span>, <span class="st">"Angular"</span>,
+<span class="ln">10</span>      <span class="st">"MySQL"</span>, <span class="st">"Oracle"</span>);
+<span class="ln">11</span>
+<span class="ln">12</span>  <span class="an">&#64;Override</span>
+<span class="ln">13</span>  <span class="kw">public</span> <span class="ty">Solution</span> <span class="fn">build</span>(<span class="ty">Problem</span> p) &#123;
+<span class="ln">14</span>    <span class="kw">return</span> <span class="fn">design</span>(p)
+<span class="ln">15</span>        .<span class="fn">withCleanApis</span>()
+<span class="ln">16</span>        .<span class="fn">optimizeQueries</span>()
+<span class="ln">17</span>        .<span class="fn">ship</span>(); <span class="cm">// zero rollbacks</span>
+<span class="ln">18</span>  &#125;
+<span class="ln">19</span>&#125;</code></pre>
+            <div class="win-status">
+              <span><i class="ok"></i>BUILD SUCCESS</span>
+              <span>Java 17 · UTF-8</span>
+            </div>
+          </div>
         </div>
-        <a class="scroll-cue" href="#about" aria-label="Scroll to about"><span></span></a>
+        <a class="scroll-cue" href="#about" aria-label="Scroll to about"><span>scroll</span><i></i></a>
       </section>
 
       <!-- Stats -->
       <section class="stats" aria-label="Highlights">
         <div class="wrap stats-grid">
-          <div class="stat reveal" *ngFor="let m of metrics">
+          <div class="stat reveal" *ngFor="let m of metrics" [title]="m.text">
             <strong>{{ m.value }}</strong>
             <span>{{ m.title }}</span>
           </div>
@@ -77,15 +126,31 @@ interface Company {
       <!-- About -->
       <section id="about" class="section">
         <div class="wrap">
-          <header class="section-head reveal"><span class="num">I</span><p class="kicker">About</p></header>
+          <header class="section-head reveal">
+            <span class="sh-idx">01.</span><h2>about<span class="grad">()</span></h2><span class="sh-line"></span>
+          </header>
           <div class="about-grid">
-            <h2 class="display reveal">Building scalable systems, from <em>Trainee</em> to <em>Solutions Engineer</em>.</h2>
-            <div class="about-text reveal">
-              <p class="dropcap">I have spent more than three years building scalable, full-stack web applications for enterprise
-                clients. My work centres on Java and Spring Boot REST APIs, MySQL and Oracle database design, and Angular
-                front-ends, delivered end-to-end with Agile teams.</p>
-              <p>Before engineering, I spent three years at ICICI Bank as a Branch Sales Manager. It taught me to keep the
-                client's business in view, which is a big part of how I approach solutions work today.</p>
+            <div class="terminal reveal">
+              <div class="win-bar">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span class="win-title">bash — about.md</span>
+              </div>
+              <div class="term-body">
+                <p class="cmd"><span class="p-path">~</span>$ cat about.md</p>
+                <p>I have spent more than three years building scalable, full-stack web applications for enterprise clients.
+                  My work centres on <span class="hl">Java and Spring Boot REST APIs</span>, <span class="hl">MySQL and Oracle</span>
+                  database design, and <span class="hl">Angular</span> front-ends, delivered end-to-end with Agile teams.</p>
+                <p>Before engineering, I spent three years at ICICI Bank as a Branch Sales Manager. It taught me to keep the
+                  client's business in view, which is a big part of how I approach solutions work today.</p>
+                <p class="cmd"><span class="p-path">~</span>$ <span class="caret" aria-hidden="true"></span></p>
+              </div>
+            </div>
+            <div class="about-side reveal">
+              <div class="kv"><span>role</span><strong>Solutions Engineer</strong></div>
+              <div class="kv"><span>company</span><strong>Ascent Risk &amp; Resilience</strong></div>
+              <div class="kv"><span>focus</span><strong>Java · Spring Boot · Angular</strong></div>
+              <div class="kv"><span>open_source</span><strong>3 reusable libraries</strong></div>
+              <div class="kv"><span>based_in</span><strong>Gurgaon, India</strong></div>
             </div>
           </div>
         </div>
@@ -94,21 +159,26 @@ interface Company {
       <!-- Experience -->
       <section id="experience" class="section section-alt">
         <div class="wrap">
-          <header class="section-head reveal"><span class="num">II</span><p class="kicker">Experience</p></header>
-          <div class="timeline">
-            <div class="company reveal" *ngFor="let c of companies">
+          <header class="section-head reveal">
+            <span class="sh-idx">02.</span><h2>git log <span class="grad">--career</span></h2><span class="sh-line"></span>
+          </header>
+          <div class="gitlog">
+            <div class="company reveal" *ngFor="let c of companies; let ci = index">
               <div class="company-head">
+                <span class="branch">{{ ci === 0 ? 'main' : 'previous' }}</span>
                 <h3>{{ c.name }}</h3>
                 <span class="meta">{{ c.meta }}</span>
               </div>
-              <details class="role" *ngFor="let r of c.roles; let first = first" [open]="first">
+              <details class="commit" *ngFor="let r of c.roles; let first = first" [open]="first && ci === 0">
                 <summary>
-                  <span class="role-dot" aria-hidden="true"></span>
+                  <span class="node" aria-hidden="true"></span>
+                  <span class="hash">{{ hash(r.title) }}</span>
+                  <span class="head-tag" *ngIf="first && ci === 0">HEAD</span>
                   <span class="role-title">{{ r.title }}</span>
                   <span class="role-dates">{{ r.dates }}</span>
                   <span class="chev" aria-hidden="true"></span>
                 </summary>
-                <div class="role-body">
+                <div class="commit-body">
                   <ul><li *ngFor="let p of r.points">{{ p }}</li></ul>
                   <div class="tags"><span *ngFor="let t of r.tags">{{ t }}</span></div>
                 </div>
@@ -121,45 +191,70 @@ interface Company {
       <!-- Projects -->
       <section id="projects" class="section">
         <div class="wrap">
-          <header class="section-head reveal"><span class="num">III</span><p class="kicker">Selected work</p></header>
-          <h2 class="display reveal">Open-source libraries that remove <em>repetitive work</em>.</h2>
-          <div class="projects">
-            <article class="project reveal" *ngFor="let p of projects; let i = index">
-              <div class="project-top">
-                <span class="project-no">0{{ i + 1 }}</span>
-                <span class="project-kind">{{ p.kind }}</span>
+          <header class="section-head reveal">
+            <span class="sh-idx">03.</span><h2>repositories<span class="grad">/</span></h2><span class="sh-line"></span>
+          </header>
+          <p class="section-sub reveal">Open-source libraries and tools that remove repetitive work.</p>
+          <div class="repos">
+            <article class="repo reveal" *ngFor="let p of projects">
+              <div class="repo-top">
+                <svg class="repo-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.repo"/></svg>
+                <h3>{{ p.name }}</h3>
               </div>
-              <h3>{{ p.name }}</h3>
-              <p class="project-desc">{{ p.description }}</p>
-              <div class="project-stat" *ngIf="p.stat"><strong>{{ p.stat.value }}</strong><span>{{ p.stat.label }}</span></div>
-              <ul><li *ngFor="let h of p.highlights">{{ h }}</li></ul>
-              <div class="tags"><span *ngFor="let t of p.tags">{{ t }}</span></div>
-              <div class="project-links">
-                <a *ngFor="let l of p.links" [href]="l.url" target="_blank" rel="noopener noreferrer">{{ l.label }} <span>↗</span></a>
-                <a [href]="p.doc" target="_blank" rel="noopener">Documentation <span>↗</span></a>
+              <p class="repo-kind">{{ p.kind }}</p>
+              <p class="repo-desc">{{ p.description }}</p>
+              <div class="repo-stat" *ngIf="p.stat"><strong>{{ p.stat.value }}</strong><span>{{ p.stat.label }}</span></div>
+              <ul class="diff"><li *ngFor="let h of p.highlights"><span aria-hidden="true">+</span>{{ h }}</li></ul>
+              <div class="repo-langs">
+                <span *ngFor="let t of p.tags; let ti = index"><i [style.background]="langColor(ti)"></i>{{ t }}</span>
+              </div>
+              <div class="repo-links">
+                <a *ngFor="let l of p.links" [href]="l.url" target="_blank" rel="noopener noreferrer">
+                  <svg *ngIf="l.label === 'GitHub'" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.github"/></svg>
+                  <svg *ngIf="l.label !== 'GitHub'" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.box"/></svg>
+                  {{ l.label }}</a>
+                <a [href]="p.doc" target="_blank" rel="noopener">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.doc"/></svg>Docs</a>
               </div>
             </article>
           </div>
+          <a class="more-link reveal" [href]="githubUrl" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.github"/></svg>
+            See everything on GitHub <span aria-hidden="true">→</span></a>
         </div>
       </section>
 
       <!-- Skills -->
       <section id="skills" class="section section-alt">
         <div class="wrap">
-          <header class="section-head reveal"><span class="num">IV</span><p class="kicker">Expertise</p></header>
+          <header class="section-head reveal">
+            <span class="sh-idx">04.</span><h2>tech<span class="grad">.stack</span></h2><span class="sh-line"></span>
+          </header>
+          <div class="skill-tabs reveal" role="tablist" aria-label="Skill categories">
+            <button type="button" role="tab" *ngFor="let s of skills; let i = index"
+                    [attr.aria-selected]="activeSkill === i" [class.active]="activeSkill === i"
+                    (click)="activeSkill = i">{{ s.file }}</button>
+          </div>
           <div class="skills">
-            <div class="skill reveal" *ngFor="let s of skills">
-              <h3>{{ s.name }}</h3>
-              <p><ng-container *ngFor="let it of s.items; let last = last">{{ it }}<span class="sep" *ngIf="!last">·</span></ng-container></p>
+            <div class="skill reveal" *ngFor="let s of skills; let i = index" [class.dim]="activeSkill !== -1 && activeSkill !== i">
+              <div class="skill-head">
+                <span class="skill-icon">{{ s.icon }}</span>
+                <div><h3>{{ s.name }}</h3><p>{{ s.file }}</p></div>
+                <span class="skill-count">{{ s.items.length }}</span>
+              </div>
+              <div class="chips"><span *ngFor="let it of s.items">{{ it }}</span></div>
             </div>
           </div>
+          <p class="skills-reset reveal" *ngIf="activeSkill !== -1"><button type="button" (click)="activeSkill = -1">show all</button></p>
         </div>
       </section>
 
       <!-- Education -->
       <section id="education" class="section">
         <div class="wrap">
-          <header class="section-head reveal"><span class="num">V</span><p class="kicker">Education</p></header>
+          <header class="section-head reveal">
+            <span class="sh-idx">05.</span><h2>education<span class="grad">.json</span></h2><span class="sh-line"></span>
+          </header>
           <div class="edu-list">
             <div class="edu reveal" *ngFor="let e of education">
               <span class="edu-years">{{ e.years }}</span>
@@ -172,21 +267,34 @@ interface Company {
 
       <!-- Contact -->
       <section id="contact" class="contact">
-        <div class="hero-glow glow-low" aria-hidden="true"></div>
+        <div class="grid-bg" aria-hidden="true"></div>
+        <div class="orb orb-c" aria-hidden="true"></div>
         <div class="wrap contact-inner reveal">
-          <p class="kicker">Contact</p>
-          <h2>Let's build something<br><em>remarkable.</em></h2>
-          <a class="contact-email" [href]="'mailto:' + email">{{ email }}</a>
-          <div class="actions center">
-            <button class="btn btn-gold" type="button" (click)="copyEmail()">{{ copied ? 'Copied ✓' : 'Copy email' }}</button>
-            <a class="btn btn-ghost" [href]="'tel:' + phone.replace('-', '')">{{ phone }}</a>
+          <p class="sh-idx">06. what's next?</p>
+          <h2>Let's build something <span class="grad">remarkable.</span></h2>
+          <p class="contact-sub">Have a project, role or idea in mind? My inbox is open.</p>
+          <div class="contact-term">
+            <span class="p-path">~</span>$ mail <a [href]="'mailto:' + email">{{ email }}</a>
           </div>
-          <p class="contact-loc">Gurgaon, India</p>
+          <div class="actions center">
+            <button class="btn btn-primary" type="button" (click)="copyEmail()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="copied ? icons.check : icons.copy"/></svg>{{ copied ? 'Copied!' : 'Copy email' }}</button>
+            <a class="btn btn-outline" [href]="'tel:' + phone.replace('-', '')">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.phone"/></svg>{{ phone }}</a>
+          </div>
+          <div class="socials center">
+            <a [href]="githubUrl" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.github"/></svg>GitHub</a>
+            <a *ngIf="linkedinUrl" [href]="linkedinUrl" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.linkedin"/></svg>LinkedIn</a>
+            <a href="Shivam_Paliwal.pdf" download="Shivam_Paliwal_Resume.pdf">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.download"/></svg>Résumé</a>
+          </div>
         </div>
         <footer class="wrap footer">
           <span>© {{ currentYear }} Shivam Paliwal</span>
-          <span class="monogram">SP</span>
-          <a href="#top">Back to top ↑</a>
+          <span class="footer-mid">Built with Angular <span class="grad">&lt;/&gt;</span></span>
+          <a href="#top">cd ~ ↑</a>
         </footer>
       </section>
     </main>
@@ -196,26 +304,50 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   currentYear = new Date().getFullYear();
   email = 'paliwalshivam93.vns@gmail.com';
   phone = '+91-7985015277';
+  githubUrl = 'https://github.com/devnexus-sdp';
+  /** Set to your LinkedIn profile URL to show LinkedIn links across the site. */
+  linkedinUrl = '';
   copied = false;
 
   scrolled = false;
+  menuOpen = false;
+  activeSkill = -1;
+
+  typedText = '';
+  private roles = ['Solutions Engineer', 'Java & Spring Boot developer', 'Angular front-end builder', 'Open-source library author'];
+  private typeTimer?: ReturnType<typeof setTimeout>;
   private observer?: IntersectionObserver;
 
+  constructor(private zone: NgZone) {}
+
+  icons = {
+    github: 'M12 .5C5.73.5.67 5.56.67 11.83c0 5 3.24 9.25 7.74 10.75.57.1.78-.25.78-.55v-1.93c-3.15.69-3.81-1.52-3.81-1.52-.52-1.31-1.26-1.66-1.26-1.66-1.03-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.52-2.52-.29-5.16-1.26-5.16-5.6 0-1.24.44-2.25 1.17-3.04-.12-.29-.51-1.44.11-3 0 0 .95-.3 3.12 1.16a10.8 10.8 0 0 1 5.68 0c2.16-1.46 3.11-1.16 3.11-1.16.62 1.56.23 2.71.11 3 .73.79 1.17 1.8 1.17 3.04 0 4.35-2.65 5.31-5.17 5.59.41.35.77 1.04.77 2.1v3.11c0 .3.21.66.79.55a11.34 11.34 0 0 0 7.73-10.75C23.33 5.56 18.27.5 12 .5Z',
+    linkedin: 'M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z',
+    mail: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2.2V17h16V7.2l-8 5.3-8-5.3ZM5.6 7 12 11.2 18.4 7H5.6Z',
+    code: 'M8.7 16.6 4.1 12l4.6-4.6L7.3 6 1.3 12l6 6 1.4-1.4Zm6.6 0 4.6-4.6-4.6-4.6L16.7 6l6 6-6 6-1.4-1.4Z',
+    download: 'M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM4 18h16v2H4v-2Z',
+    repo: 'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5a.5.5 0 0 0 0 1H20v3H6.5A2.5 2.5 0 0 1 4 19.5v-15ZM6 4.5v12.55c.16-.03.33-.05.5-.05H18V4H6.5a.5.5 0 0 0-.5.5Z',
+    doc: 'M6 2h8l6 6v14H6V2Zm7 1.5V9h5.5L13 3.5ZM8 13h10v1.5H8V13Zm0 3.5h10V18H8v-1.5Z',
+    box: 'M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3ZM5 9.7l6 3.3v6.6l-6-3.3V9.7Zm8 9.9V13l6-3.3v6.6l-6 3.3Z',
+    copy: 'M8 3h11v13h-2V5H8V3Zm-3 4h11v14H5V7Zm2 2v10h7V9H7Z',
+    check: 'm9 16.2-3.5-3.5L4 14.1l5 5 11-11-1.4-1.4L9 16.2Z',
+    phone: 'M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8Z'
+  };
+
   nav = [
-    { id: 'about', label: 'About' },
-    { id: 'experience', label: 'Experience' },
-    { id: 'projects', label: 'Work' },
-    { id: 'skills', label: 'Expertise' },
-    { id: 'education', label: 'Education' },
-    { id: 'contact', label: 'Contact' }
+    { id: 'about', label: 'about' },
+    { id: 'experience', label: 'experience' },
+    { id: 'projects', label: 'work' },
+    { id: 'skills', label: 'stack' },
+    { id: 'contact', label: 'contact' }
   ];
 
   skills = [
-    { name: 'Languages', items: ['Java (Core & Advanced)', 'Java 8 Streams/Lambdas', 'JavaScript', 'SQL'] },
-    { name: 'Frameworks', items: ['Spring Boot', 'Spring MVC', 'Spring Security', 'Spring Data JPA', 'Hibernate', 'REST APIs', 'Angular'] },
-    { name: 'Databases', items: ['MySQL', 'Oracle', 'Schema design', 'Query optimization', 'Indexing'] },
-    { name: 'Tools & infra', items: ['Git', 'GitHub', 'Maven', 'Postman', 'IntelliJ IDEA', 'VS Code', 'JHipster'] },
-    { name: 'Methodologies', items: ['Agile/Scrum', 'Code reviews', 'REST API design', 'Bootstrap', 'HTML5', 'CSS3'] }
+    { name: 'Languages', file: 'languages.java', icon: '{ }', items: ['Java (Core & Advanced)', 'Java 8 Streams/Lambdas', 'JavaScript', 'SQL'] },
+    { name: 'Frameworks', file: 'frameworks.xml', icon: '</>', items: ['Spring Boot', 'Spring MVC', 'Spring Security', 'Spring Data JPA', 'Hibernate', 'REST APIs', 'Angular'] },
+    { name: 'Databases', file: 'schema.sql', icon: '⛁', items: ['MySQL', 'Oracle', 'Schema design', 'Query optimization', 'Indexing'] },
+    { name: 'Tools & infra', file: 'tools.yml', icon: '⚙', items: ['Git', 'GitHub', 'Maven', 'Postman', 'IntelliJ IDEA', 'VS Code', 'JHipster'] },
+    { name: 'Practices & UI', file: 'practices.md', icon: '✓', items: ['Agile/Scrum', 'Code reviews', 'REST API design', 'Bootstrap', 'HTML5', 'CSS3'] }
   ];
 
   companies: Company[] = [
@@ -352,7 +484,44 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     this.scrolled = window.scrollY > 24;
   }
 
+  /** Short decorative "commit hash" for a role, stable across renders. */
+  hash(s: string): string {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16).padStart(8, '0').slice(0, 7);
+  }
+
+  langColor(i: number): string {
+    return ['#3ddc97', '#22d3ee', '#a78bfa', '#f472b6', '#fbbf24', '#60a5fa'][i % 6];
+  }
+
+  private startTyping(): void {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { Promise.resolve().then(() => (this.typedText = this.roles[0])); return; }
+    let r = 0, c = 0, deleting = false;
+    const tick = () => {
+      const word = this.roles[r];
+      c += deleting ? -1 : 1;
+      let delay = deleting ? 35 : 70;
+      if (!deleting && c === word.length) { deleting = true; delay = 1800; }
+      else if (deleting && c === 0) { deleting = false; r = (r + 1) % this.roles.length; delay = 350; }
+      this.zone.run(() => (this.typedText = word.slice(0, c)));
+      this.typeTimer = setTimeout(tick, delay);
+    };
+    this.zone.runOutsideAngular(() => (this.typeTimer = setTimeout(tick, 600)));
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (window.innerWidth > 900) this.menuOpen = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.menuOpen = false;
+  }
+
   ngAfterViewInit(): void {
+    this.startTyping();
     const items = document.querySelectorAll('.reveal');
     if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       items.forEach(el => el.classList.add('is-visible'));
@@ -369,6 +538,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.observer?.disconnect();
+    clearTimeout(this.typeTimer);
   }
 
   async copyEmail(): Promise<void> {
